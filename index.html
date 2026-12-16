@@ -47,8 +47,8 @@ td button{margin:0;padding:4px 9px;background:transparent;color:var(--mut);borde
   <section class="card">
     <h2>2027</h2>
     <label>ICMS %<input type="text" inputmode="decimal" id="icms27" value="12"></label>
-    <label>CBS %<input type="text" inputmode="decimal" id="cbs27" value="10,4"></label>
-    <label>IBS %<input type="text" inputmode="decimal" id="ibs27" value="0,1"></label><br>
+    <label>CBS %<input type="text" inputmode="decimal" id="cbs27" value="10,5"></label>
+    <label>IBS %<input type="text" inputmode="decimal" id="ibs27" value="0"></label><br>
     <label><input type="checkbox" id="cbsNaBase" checked> CBS e IBS na base do ICMS</label>
   </section>
 </div>
@@ -96,7 +96,7 @@ function numero(s){
 </script>
 <script>
 const $ = id => document.getElementById(id);
-const CHAVE = 'calc-reforma-v1';
+const CHAVE = 'calc-reforma-v2';
 const CAMPOS = ['icms26','pis26','icms27','cbs27','ibs27'];
 const MARCAS = ['excluiIcms','cbsNaBase'];
 let produtos = [{nome:'Produto 1', preco:'100,00', icms:''}];
