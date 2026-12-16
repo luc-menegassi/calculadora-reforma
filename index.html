@@ -231,6 +231,7 @@ function memoria(){
       : ['Base do ICMS', moeda(r.net) + ' ÷ ' + br(1 - t.icms27) + ' = ' + moeda(base)],
     ['ICMS', moeda(base) + ' × ' + pc(t.icms27) + ' = ' + moeda(r.icms27)],
     ['Lançar na NF', moeda(r.net) + ' + ' + moeda(r.icms27) + ' = ' + moeda(r.net + r.icms27)]];
+  if (t.cbsNaBase) passos.unshift(['NET + CBS + IBS', moeda(r.net) + ' + ' + moeda(r.cbs) + ' + ' + moeda(r.ibs) + ' = ' + moeda(semIcms)]);
   alvo.innerHTML += '<div class="rolar">' + tabela('Conta do ICMS 2027', passos) + '</div>';
 }
 
@@ -259,4 +260,3 @@ montar();
 </script>
 </body>
 </html>
-
