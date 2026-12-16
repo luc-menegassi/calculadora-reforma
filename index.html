@@ -35,7 +35,7 @@ td button{margin:0;padding:4px 9px;background:transparent;color:var(--mut);borde
 <body>
 <main>
 <h1>Preço 2026 x 2027</h1>
-<p>Informe o preço de venda de 2026. A planilha acha o NET e forma o preço de 2027 mantendo o mesmo NET.</p>
+<p>Digite o preço de 2026 <b>ou</b> o NET. Em 2027, lance na nota a coluna <b>Lançar na NF</b> (NET + ICMS); CBS e IBS somam por fora.</p>
 
 <div class="anos">
   <section class="card">
@@ -58,8 +58,8 @@ td button{margin:0;padding:4px 9px;background:transparent;color:var(--mut);borde
   <div class="rolar">
   <table>
     <thead>
-      <tr><th rowspan="2">Produto</th><th rowspan="2">ICMS % próprio<br>(opcional)</th><th colspan="4" class="y6">2026</th><th rowspan="2">NET</th><th colspan="4" class="y7">2027</th><th rowspan="2">Diferença</th><th rowspan="2"></th></tr>
-      <tr><th class="y6">Preço de venda</th><th class="y6">ICMS</th><th class="y6">PIS/Cofins</th><th class="y6">% variável</th><th class="y7">CBS</th><th class="y7">IBS</th><th class="y7">ICMS</th><th class="y7">Preço de venda</th></tr>
+      <tr><th rowspan="2">Produto</th><th rowspan="2">ICMS % próprio<br>(opcional)</th><th colspan="4" class="y6">2026</th><th rowspan="2">NET</th><th colspan="5" class="y7">2027</th><th rowspan="2">Diferença</th><th rowspan="2"></th></tr>
+      <tr><th class="y6">Preço de venda</th><th class="y6">ICMS</th><th class="y6">PIS/Cofins</th><th class="y6">% variável</th><th class="y7">ICMS</th><th class="y7">Lançar na NF<br>(NET + ICMS)</th><th class="y7">CBS</th><th class="y7">IBS</th><th class="y7">Total da NF</th></tr>
     </thead>
     <tbody id="linhas"></tbody>
   </table>
@@ -126,8 +126,14 @@ function taxas(p){
   return t;
 }
 function resultado(p){
-  const t = taxas(p), preco = numero(p.preco);
-  return t && preco >= 0 ? {t, preco, ...calcular(preco, t)} : null;
+  const t = taxas(p);
+  if (!t) return null;
+  let preco = numero(p.preco);
+  if (p.base === 'net') {
+    const fator = calcular(1, t).net; // quanto do preço de 2026 é NET
+    preco = fator > 0 ? numero(p.net) / fator : NaN;
+  }
+  return preco >= 0 ? {t, preco, ...calcular(preco, t)} : null;
 }
 
 function montar(){
@@ -137,15 +143,20 @@ function montar(){
     const tr = document.createElement('tr');
     const campo = (chave, classe) => {
       const td = document.createElement('td'), inp = document.createElement('input');
-      inp.type = 'text'; inp.value = p[chave]; inp.className = classe || '';
+      inp.type = 'text'; inp.value = p[chave] || ''; inp.dataset.k = chave; inp.className = classe || '';
       if (chave !== 'nome') inp.inputMode = 'decimal';
       inp.setAttribute('aria-label', chave + ' da linha ' + (i + 1));
-      inp.oninput = () => { p[chave] = inp.value; sel = i; atualizar(); };
+      inp.oninput = () => {
+        p[chave] = inp.value; sel = i;
+        if (chave === 'preco' || chave === 'net') p.base = chave;
+        atualizar();
+      };
       inp.onfocus = () => { sel = i; atualizar(); };
       td.appendChild(inp); tr.appendChild(td);
     };
-    campo('nome', 'nome'); campo('icms'); campo('preco');
-    for (let k = 0; k < 9; k++) tr.appendChild(document.createElement('td'));
+    const vazias = n => { for (let k = 0; k < n; k++) tr.appendChild(document.createElement('td')); };
+    campo('nome', 'nome'); campo('icms'); campo('preco'); vazias(3);
+    campo('net'); vazias(6);
     const td = document.createElement('td'), x = document.createElement('button');
     x.textContent = '×'; x.title = 'Remover';
     x.onclick = () => {
@@ -158,24 +169,30 @@ function montar(){
   atualizar();
 }
 
+// Ordem das colunas depois de "ICMS % próprio"
 function colunas(r){
   const dif = r.preco27 - r.preco;
-  return [moeda(r.icms26), moeda(r.pis26),
+  return [br(r.preco), moeda(r.icms26), moeda(r.pis26),
     r.preco ? br((r.icms26 + r.pis26) / r.preco * 100) + '%' : '-',
-    moeda(r.net), moeda(r.cbs), moeda(r.ibs), moeda(r.icms27), moeda(r.preco27),
+    br(r.net), moeda(r.icms27), moeda(r.net + r.icms27), moeda(r.cbs), moeda(r.ibs), moeda(r.preco27),
     (dif > 0.004 ? '+' : '') + br(dif) + (r.preco ? ' (' + br(dif / r.preco * 100) + '%)' : '')];
 }
 
 function atualizar(){
   let erro = false;
   [...$('linhas').children].forEach((tr, i) => {
-    const r = resultado(produtos[i]);
+    const p = produtos[i], r = resultado(p);
     if (!r) erro = true;
-    const v = r ? colunas(r) : Array(9).fill('-');
-    v.forEach((txt, k) => tr.children[k + 3].textContent = txt);
+    const v = r ? colunas(r) : Array(11).fill('-');
+    v.forEach((txt, k) => {
+      const td = tr.children[k + 2], inp = td.querySelector('input');
+      if (!inp) td.textContent = txt;
+      // preenche só o campo calculado, nunca o que foi digitado
+      else if (inp.dataset.k !== (p.base || 'preco')) inp.value = r ? txt : '';
+    });
     tr.className = i === sel ? 'sel' : '';
   });
-  $('erro').textContent = erro ? 'Confira os campos: preço a partir de zero e percentuais entre 0 e 99,99.' : '';
+  $('erro').textContent = erro ? 'Preencha o preço ou o NET, com percentuais entre 0 e 99,99.' : '';
   memoria();
   try {
     const s = {produtos};
@@ -203,7 +220,18 @@ function memoria(){
       ['(+) CBS ' + pc(t.cbs27), moeda(r.cbs)],
       ['(+) IBS ' + pc(t.ibs27), moeda(r.ibs)],
       ['(+) ICMS ' + pc(t.icms27) + ' sobre ' + moeda(t.cbsNaBase ? r.preco27 : r.preco27 - r.cbs - r.ibs), moeda(r.icms27)],
-      ['<b>Preço de venda</b>', '<b>' + moeda(r.preco27) + '</b>']]) + '</div>';
+      ['<b>Total da NF</b>', '<b>' + moeda(r.preco27) + '</b>'],
+      ['<b>Lançar na NF (NET + ICMS)</b>', '<b>' + moeda(r.net + r.icms27) + '</b>']]) + '</div>';
+
+  const semIcms = r.net + r.cbs + r.ibs;
+  const base = t.cbsNaBase ? r.preco27 : r.preco27 - r.cbs - r.ibs;
+  const passos = [
+    t.cbsNaBase
+      ? ['Total da NF', moeda(semIcms) + ' ÷ ' + br(1 - t.icms27) + ' = ' + moeda(r.preco27)]
+      : ['Base do ICMS', moeda(r.net) + ' ÷ ' + br(1 - t.icms27) + ' = ' + moeda(base)],
+    ['ICMS', moeda(base) + ' × ' + pc(t.icms27) + ' = ' + moeda(r.icms27)],
+    ['Lançar na NF', moeda(r.net) + ' + ' + moeda(r.icms27) + ' = ' + moeda(r.net + r.icms27)]];
+  alvo.innerHTML += '<div class="rolar">' + tabela('Conta do ICMS 2027', passos) + '</div>';
 }
 
 $('add').onclick = () => {
@@ -212,12 +240,12 @@ $('add').onclick = () => {
 };
 
 $('csv').onclick = () => {
-  const cab = ['Produto','Preço 2026','ICMS 2026','PIS/Cofins','% variável','NET','CBS','IBS','ICMS 2027','Preço 2027','Diferença'];
+  const cab = ['Produto','Preço 2026','ICMS 2026','PIS/Cofins','% variável','NET','ICMS 2027','Lançar na NF','CBS','IBS','Total da NF','Diferença'];
   // Texto que começa com = + - @ viraria fórmula no Excel
   const txt = s => '"' + (/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"';
   const linhas = produtos.map(p => {
     const r = resultado(p);
-    return [txt(p.nome), ...(r ? [moeda(r.preco), ...colunas(r)] : [])].join(';');
+    return [txt(p.nome), ...(r ? colunas(r) : [])].join(';');
   });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + [cab.join(';'), ...linhas].join('\r\n')], {type:'text/csv;charset=utf-8'}));
@@ -231,3 +259,4 @@ montar();
 </script>
 </body>
 </html>
+
