@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preço 2026 x 2027 | Reforma Tributária</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#17212b;--mut:#5d6b79;--line:#d8dee5;--a:#0b6e4f;--in:#fff8dc;--y6:#e8eef7;--y7:#e4f3ec}
+@media (prefers-color-scheme:dark){:root{--bg:#11161b;--card:#1a2129;--tx:#e7edf3;--mut:#9aa8b6;--line:#303b46;--a:#4cc79b;--in:#2c2a1c;--y6:#202c3d;--y7:#19332a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1360px;margin:auto;padding:20px 14px}
+h1{margin:0 0 4px;font-size:1.5rem}h2{font-size:1.05rem;margin:0 0 10px}
+p{color:var(--mut);margin:4px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px}
+.anos{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.anos .card:first-child{background:var(--y6)}.anos .card:last-child{background:var(--y7)}
+label{display:inline-block;margin:0 14px 8px 0;font-size:.85rem}
+label input[type=text]{display:block;width:100px;margin-top:3px}
+input[type=text]{background:var(--in);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:7px;font:inherit}
+.rolar{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:.88rem}
+th,td{border:1px solid var(--line);padding:5px 4px;text-align:right}
+th{font-size:.8rem}td input{width:100%;min-width:68px;text-align:right}
+td input.nome{text-align:left;min-width:100px}
+.y6{background:var(--y6)}.y7{background:var(--y7)}
+tr.sel td{outline:2px solid var(--a);outline-offset:-2px}
+button{background:var(--a);color:var(--card);border:0;border-radius:6px;padding:8px 14px;font:inherit;cursor:pointer;margin:10px 8px 0 0}
+td button{margin:0;padding:4px 9px;background:transparent;color:var(--mut);border:1px solid var(--line)}
+#memoria{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+#memoria td:first-child,#memoria th{text-align:left}
+#erro{color:#d64545;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Preço 2026 x 2027</h1>
+<p>Informe o preço de venda de 2026. A planilha acha o NET e forma o preço de 2027 mantendo o mesmo NET.</p>
+
+<div class="anos">
+  <section class="card">
+    <h2>2026</h2>
+    <label>ICMS %<input type="text" inputmode="decimal" id="icms26" value="12"></label>
+    <label>PIS/Cofins %<input type="text" inputmode="decimal" id="pis26" value="9,25"></label><br>
+    <label><input type="checkbox" id="excluiIcms" checked> Tirar o ICMS da base do PIS/Cofins</label>
+  </section>
+  <section class="card">
+    <h2>2027</h2>
+    <label>ICMS %<input type="text" inputmode="decimal" id="icms27" value="12"></label>
+    <label>CBS %<input type="text" inputmode="decimal" id="cbs27" value="10,4"></label>
+    <label>IBS %<input type="text" inputmode="decimal" id="ibs27" value="0,1"></label><br>
+    <label><input type="checkbox" id="cbsNaBase" checked> CBS e IBS na base do ICMS</label>
+  </section>
+</div>
+<p id="erro" role="alert"></p>
+
+<section class="card">
+  <div class="rolar">
+  <table>
+    <thead>
+      <tr><th rowspan="2">Produto</th><th rowspan="2">ICMS % próprio<br>(opcional)</th><th colspan="4" class="y6">2026</th><th rowspan="2">NET</th><th colspan="4" class="y7">2027</th><th rowspan="2">Diferença</th><th rowspan="2"></th></tr>
+      <tr><th class="y6">Preço de venda</th><th class="y6">ICMS</th><th class="y6">PIS/Cofins</th><th class="y6">% variável</th><th class="y7">CBS</th><th class="y7">IBS</th><th class="y7">ICMS</th><th class="y7">Preço de venda</th></tr>
+    </thead>
+    <tbody id="linhas"></tbody>
+  </table>
+  </div>
+  <button id="add">+ Produto</button><button id="csv">Exportar CSV</button>
+</section>
+
+<section class="card">
+  <h2>Memória de cálculo: <span id="nomeSel"></span></h2>
+  <div id="memoria"></div>
+</section>
+
+<p>Não considera IPI, Imposto Seletivo, substituição tributária, Simples Nacional nem benefícios fiscais. A inclusão de CBS/IBS na base do ICMS é discutida na Justiça: confirme com a contabilidade.</p>
+</main>
+
+<script id="calculo">
+function calcular(preco, t){
+  const icms26 = preco * t.icms26;
+  const pis26 = (t.excluiIcms ? preco - icms26 : preco) * t.pis26;
+  const net = preco - icms26 - pis26;
+  const cbs = net * t.cbs27;
+  const ibs = net * t.ibs27;
+  const preco27 = t.cbsNaBase
+    ? (net + cbs + ibs) / (1 - t.icms27)
+    : net / (1 - t.icms27) + cbs + ibs;
+  const icms27 = preco27 - net - cbs - ibs;
+  return {icms26, pis26, net, cbs, ibs, icms27, preco27};
+}
+function numero(s){
+  s = String(s).replace(/[R$%\s]/g, '');
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  return s === '' ? NaN : Number(s);
+}
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const CHAVE = 'calc-reforma-v1';
+const CAMPOS = ['icms26','pis26','icms27','cbs27','ibs27'];
+const MARCAS = ['excluiIcms','cbsNaBase'];
+let produtos = [{nome:'Produto 1', preco:'100,00', icms:''}];
+let sel = 0;
+
+try {
+  const s = JSON.parse(localStorage.getItem(CHAVE));
+  if (s) {
+    CAMPOS.forEach(c => $(c).value = s[c]);
+    MARCAS.forEach(c => $(c).checked = s[c]);
+    if (s.produtos.length) produtos = s.produtos;
+  }
+} catch (e) {}
+
+const br = v => v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+const moeda = v => 'R$ ' + br(v);
+const valida = p => p >= 0 && p < 100;
+
+function taxas(p){
+  const t = {};
+  CAMPOS.forEach(c => t[c] = numero($(c).value));
+  const proprio = numero(p.icms);
+  if (p.icms.trim() !== '') t.icms26 = t.icms27 = proprio;
+  if (!CAMPOS.every(c => valida(t[c]))) return null;
+  CAMPOS.forEach(c => t[c] /= 100);
+  MARCAS.forEach(c => t[c] = $(c).checked);
+  return t;
+}
+function resultado(p){
+  const t = taxas(p), preco = numero(p.preco);
+  return t && preco >= 0 ? {t, preco, ...calcular(preco, t)} : null;
+}
+
+function montar(){
+  const corpo = $('linhas');
+  corpo.textContent = '';
+  produtos.forEach((p, i) => {
+    const tr = document.createElement('tr');
+    const campo = (chave, classe) => {
+      const td = document.createElement('td'), inp = document.createElement('input');
+      inp.type = 'text'; inp.value = p[chave]; inp.className = classe || '';
+      if (chave !== 'nome') inp.inputMode = 'decimal';
+      inp.setAttribute('aria-label', chave + ' da linha ' + (i + 1));
+      inp.oninput = () => { p[chave] = inp.value; sel = i; atualizar(); };
+      inp.onfocus = () => { sel = i; atualizar(); };
+      td.appendChild(inp); tr.appendChild(td);
+    };
+    campo('nome', 'nome'); campo('icms'); campo('preco');
+    for (let k = 0; k < 9; k++) tr.appendChild(document.createElement('td'));
+    const td = document.createElement('td'), x = document.createElement('button');
+    x.textContent = '×'; x.title = 'Remover';
+    x.onclick = () => {
+      if (produtos.length === 1) return;
+      produtos.splice(i, 1); sel = 0; montar();
+    };
+    td.appendChild(x); tr.appendChild(td);
+    corpo.appendChild(tr);
+  });
+  atualizar();
+}
+
+function colunas(r){
+  const dif = r.preco27 - r.preco;
+  return [moeda(r.icms26), moeda(r.pis26),
+    r.preco ? br((r.icms26 + r.pis26) / r.preco * 100) + '%' : '-',
+    moeda(r.net), moeda(r.cbs), moeda(r.ibs), moeda(r.icms27), moeda(r.preco27),
+    (dif > 0.004 ? '+' : '') + br(dif) + (r.preco ? ' (' + br(dif / r.preco * 100) + '%)' : '')];
+}
+
+function atualizar(){
+  let erro = false;
+  [...$('linhas').children].forEach((tr, i) => {
+    const r = resultado(produtos[i]);
+    if (!r) erro = true;
+    const v = r ? colunas(r) : Array(9).fill('-');
+    v.forEach((txt, k) => tr.children[k + 3].textContent = txt);
+    tr.className = i === sel ? 'sel' : '';
+  });
+  $('erro').textContent = erro ? 'Confira os campos: preço a partir de zero e percentuais entre 0 e 99,99.' : '';
+  memoria();
+  try {
+    const s = {produtos};
+    CAMPOS.forEach(c => s[c] = $(c).value);
+    MARCAS.forEach(c => s[c] = $(c).checked);
+    localStorage.setItem(CHAVE, JSON.stringify(s));
+  } catch (e) {}
+}
+
+function memoria(){
+  const p = produtos[sel], r = resultado(p), alvo = $('memoria');
+  $('nomeSel').textContent = p.nome;
+  if (!r) { alvo.textContent = ''; return; }
+  const t = r.t, pc = v => br(v * 100) + '%';
+  const tabela = (titulo, linhas) => '<table><tr><th colspan="2">' + titulo + '</th></tr>' +
+    linhas.map(l => '<tr><td>' + l[0] + '</td><td>' + l[1] + '</td></tr>').join('') + '</table>';
+  alvo.innerHTML =
+    '<div class="rolar">' + tabela('2026: do preço ao NET', [
+      ['Preço de venda', moeda(r.preco)],
+      ['(-) ICMS ' + pc(t.icms26), moeda(r.icms26)],
+      ['(-) PIS/Cofins ' + pc(t.pis26) + ' sobre ' + moeda(t.excluiIcms ? r.preco - r.icms26 : r.preco), moeda(r.pis26)],
+      ['<b>NET</b>', '<b>' + moeda(r.net) + '</b>']]) + '</div>' +
+    '<div class="rolar">' + tabela('2027: do NET ao preço', [
+      ['NET', moeda(r.net)],
+      ['(+) CBS ' + pc(t.cbs27), moeda(r.cbs)],
+      ['(+) IBS ' + pc(t.ibs27), moeda(r.ibs)],
+      ['(+) ICMS ' + pc(t.icms27) + ' sobre ' + moeda(t.cbsNaBase ? r.preco27 : r.preco27 - r.cbs - r.ibs), moeda(r.icms27)],
+      ['<b>Preço de venda</b>', '<b>' + moeda(r.preco27) + '</b>']]) + '</div>';
+}
+
+$('add').onclick = () => {
+  produtos.push({nome:'Produto ' + (produtos.length + 1), preco:'', icms:''});
+  sel = produtos.length - 1; montar();
+};
+
+$('csv').onclick = () => {
+  const cab = ['Produto','Preço 2026','ICMS 2026','PIS/Cofins','% variável','NET','CBS','IBS','ICMS 2027','Preço 2027','Diferença'];
+  // Texto que começa com = + - @ viraria fórmula no Excel
+  const txt = s => '"' + (/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"';
+  const linhas = produtos.map(p => {
+    const r = resultado(p);
+    return [txt(p.nome), ...(r ? [moeda(r.preco), ...colunas(r)] : [])].join(';');
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + [cab.join(';'), ...linhas].join('\r\n')], {type:'text/csv;charset=utf-8'}));
+  a.download = 'precos-2026-2027.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+[...CAMPOS, ...MARCAS].forEach(c => $(c).addEventListener('input', atualizar));
+montar();
+</script>
+</body>
+</html>
