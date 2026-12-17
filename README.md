@@ -21,10 +21,14 @@ HTML, CSS e JavaScript puros, em um único arquivo. Os dados ficam só no navega
 - CBS/IBS na base do ICMS: preço = (NET + CBS + IBS) ÷ (1 − ICMS%)
 - Fora da base: preço = NET ÷ (1 − ICMS%) + CBS + IBS
 
+Na nota: **Lançar na NF = NET + ICMS**; CBS e IBS somam por fora e formam o total.
+
+Também dá para digitar o NET: o preço de 2026 é calculado ao contrário.
+
 Com a opção "Tirar o ICMS da base do PIS/Cofins" desmarcada, o PIS/Cofins incide sobre o preço cheio.
 
 ## Padrões
-CBS 10,4% e IBS 0,1% (2027). Confira a legislação vigente antes de usar.
+CBS 10,5% e IBS 0% (simulação). A cobrança prevista para 2027 é CBS 10,4% e IBS 0,1%. Confira a legislação vigente antes de usar.
 
 ## Limites
 Não considera IPI, Imposto Seletivo, substituição tributária, Simples Nacional, benefícios fiscais nem créditos.
