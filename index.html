@@ -58,8 +58,8 @@ td button{margin:0;padding:4px 9px;background:transparent;color:var(--mut);borde
   <div class="rolar">
   <table>
     <thead>
-      <tr><th rowspan="2">Produto</th><th rowspan="2">ICMS % próprio<br>(opcional)</th><th colspan="4" class="y6">2026</th><th rowspan="2">NET</th><th colspan="5" class="y7">2027</th><th rowspan="2">Diferença</th><th rowspan="2"></th></tr>
-      <tr><th class="y6">Preço de venda</th><th class="y6">ICMS</th><th class="y6">PIS/Cofins</th><th class="y6">% variável</th><th class="y7">ICMS</th><th class="y7">Lançar na NF<br>(NET + ICMS)</th><th class="y7">CBS</th><th class="y7">IBS</th><th class="y7">Total da NF</th></tr>
+      <tr><th rowspan="2">Produto</th><th rowspan="2">ICMS % próprio<br>(opcional)</th><th colspan="3" class="y6">2026</th><th rowspan="2">NET</th><th colspan="5" class="y7">2027</th><th rowspan="2">Diferença</th><th rowspan="2"></th></tr>
+      <tr><th class="y6">Preço de venda</th><th class="y6">ICMS</th><th class="y6">PIS/Cofins</th><th class="y7">ICMS</th><th class="y7">Lançar na NF<br>(NET + ICMS)</th><th class="y7">CBS</th><th class="y7">IBS</th><th class="y7">Total da NF</th></tr>
     </thead>
     <tbody id="linhas"></tbody>
   </table>
@@ -96,7 +96,7 @@ function numero(s){
 </script>
 <script>
 const $ = id => document.getElementById(id);
-const CHAVE = 'calc-reforma-v3';
+const CHAVE = 'calc-reforma-v2';
 const CAMPOS = ['icms26','pis26','icms27','cbs27','ibs27'];
 const MARCAS = ['excluiIcms','cbsNaBase'];
 let produtos = [{nome:'Produto 1', preco:'', icms:''}];
@@ -155,7 +155,7 @@ function montar(){
       td.appendChild(inp); tr.appendChild(td);
     };
     const vazias = n => { for (let k = 0; k < n; k++) tr.appendChild(document.createElement('td')); };
-    campo('nome', 'nome'); campo('icms'); campo('preco'); vazias(3);
+    campo('nome', 'nome'); campo('icms'); campo('preco'); vazias(2);
     campo('net'); vazias(6);
     const td = document.createElement('td'), x = document.createElement('button');
     x.textContent = '×'; x.title = 'Remover';
@@ -173,7 +173,6 @@ function montar(){
 function colunas(r){
   const dif = r.preco27 - r.preco;
   return [br(r.preco), moeda(r.icms26), moeda(r.pis26),
-    r.preco ? br((r.icms26 + r.pis26) / r.preco * 100) + '%' : '-',
     br(r.net), moeda(r.icms27), moeda(r.net + r.icms27), moeda(r.cbs), moeda(r.ibs), moeda(r.preco27),
     (dif > 0.004 ? '+' : '') + br(dif) + (r.preco ? ' (' + br(dif / r.preco * 100) + '%)' : '')];
 }
@@ -182,8 +181,8 @@ function atualizar(){
   let erro = false;
   [...$('linhas').children].forEach((tr, i) => {
     const p = produtos[i], r = resultado(p);
-    if (!r) erro = true;
-    const v = r ? colunas(r) : Array(11).fill('-');
+    if (!r && (p.preco || p.net)) erro = true;
+    const v = r ? colunas(r) : Array(10).fill('-');
     v.forEach((txt, k) => {
       const td = tr.children[k + 2], inp = td.querySelector('input');
       if (!inp) td.textContent = txt;
@@ -220,8 +219,8 @@ function memoria(){
       ['(+) CBS ' + pc(t.cbs27), moeda(r.cbs)],
       ['(+) IBS ' + pc(t.ibs27), moeda(r.ibs)],
       ['(+) ICMS ' + pc(t.icms27) + ' sobre ' + moeda(t.cbsNaBase ? r.preco27 : r.preco27 - r.cbs - r.ibs), moeda(r.icms27)],
-      ['<b>Total da NF</b>', '<b>' + moeda(r.preco27) + '</b>'],
-      ['<b>Lançar na NF (NET + ICMS)</b>', '<b>' + moeda(r.net + r.icms27) + '</b>']]) + '</div>';
+      ['<b>Lançar na NF (NET + ICMS)</b>', '<b>' + moeda(r.net + r.icms27) + '</b>'],
+      ['<b>Total da NF</b>', '<b>' + moeda(r.preco27) + '</b>']]) + '</div>';
 
   const semIcms = r.net + r.cbs + r.ibs;
   const base = t.cbsNaBase ? r.preco27 : r.preco27 - r.cbs - r.ibs;
@@ -241,7 +240,7 @@ $('add').onclick = () => {
 };
 
 $('csv').onclick = () => {
-  const cab = ['Produto','Preço 2026','ICMS 2026','PIS/Cofins','% variável','NET','ICMS 2027','Lançar na NF','CBS','IBS','Total da NF','Diferença'];
+  const cab = ['Produto','Preço 2026','ICMS 2026','PIS/Cofins','NET','ICMS 2027','Lançar na NF','CBS','IBS','Total da NF','Diferença'];
   // Texto que começa com = + - @ viraria fórmula no Excel
   const txt = s => '"' + (/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"';
   const linhas = produtos.map(p => {
@@ -260,3 +259,4 @@ montar();
 </script>
 </body>
 </html>
+
